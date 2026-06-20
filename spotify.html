@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Spotify Clone</title>
+<style>
+/* ── Reset & Base ── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#1db954;--green-hover:#1ed760;
+  --black:#000;--dark:#121212;--card:#181818;--card-hover:#282828;
+  --sidebar:#000;--panel:#181818;
+  --text:#fff;--sub:#b3b3b3;--muted:#535353;
+  --bar-h:72px;
+}
+body{font-family:'Circular','Helvetica Neue',Helvetica,Arial,sans-serif;background:var(--dark);color:var(--text);height:100vh;display:grid;grid-template-rows:1fr var(--bar-h);grid-template-columns:240px 1fr;overflow:hidden;user-select:none}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:#555;border-radius:3px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ══════════════════ SIDEBAR ══════════════════ */
+#sidebar{grid-row:1;grid-column:1;background:var(--sidebar);display:flex;flex-direction:column;padding:8px 0;overflow:hidden}
+.logo{padding:24px 24px 18px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo svg{width:32px;height:32px;fill:var(--text)}
+.logo span{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.nav-section{padding:8px 8px 0}
+.nav-btn{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:700;color:var(--sub);transition:color .15s,background .15s;width:100%}
+.nav-btn svg{width:24px;height:24px;fill:currentColor;flex-shrink:0}
+.nav-btn:hover{color:var(--text)}
+.nav-btn.active{color:var(--text)}
+
+.library-header{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+.library-header span{font-size:13px;font-weight:700;color:var(--sub)}
+.lib-btn{background:none;border:none;cursor:pointer;color:var(--sub);padding:4px;border-radius:50%;display:flex;transition:color .15s}
+.lib-btn:hover{color:var(--text)}
+.lib-btn svg{width:20px;height:20px;fill:currentColor}
+
+.playlist-list{flex:1;overflow-y:auto;padding:0 8px 8px}
+.playlist-item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;cursor:pointer;transition:background .15s}
+.playlist-item:hover{background:#1a1a1a}
+.playlist-item.active{background:#1a1a1a}
+.pl-thumb{width:46px;height:46px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff}
+.pl-info{overflow:hidden;flex:1}
+.pl-name{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-meta{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ══════════════════ MAIN CONTENT ══════════════════ */
+#content{grid-row:1;grid-column:2;overflow-y:auto;background:linear-gradient(180deg,#1a1a2e 0%,var(--dark) 35%);position:relative}
+
+/* Top bar */
+#topbar{position:sticky;top:0;z-index:10;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;background:rgba(18,18,18,.7);backdrop-filter:blur(12px)}
+.nav-arrows{display:flex;gap:8px}
+.nav-arrow{width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.7);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);transition:background .15s}
+.nav-arrow:hover{background:rgba(0,0,0,.9)}
+.nav-arrow svg{width:18px;height:18px;fill:currentColor}
+.user-pill{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.7);border-radius:20px;padding:4px 10px 4px 4px;cursor:pointer;transition:background .15s}
+.user-pill:hover{background:rgba(0,0,0,.9)}
+.user-av{width:28px;height:28px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.user-pill span{font-size:14px;font-weight:700}
+
+/* Hero section */
+.hero{padding:24px 24px 16px;background:linear-gradient(180deg,#1a1a2e 0%,transparent 100%)}
+.greeting{font-size:28px;font-weight:800;margin-bottom:20px}
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.quick-card{background:#1a1a1a;border-radius:6px;display:flex;align-items:center;gap:14px;overflow:hidden;cursor:pointer;transition:background .15s;height:64px}
+.quick-card:hover{background:#2a2a2a}
+.quick-card .qc-img{width:64px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px}
+.quick-card .qc-name{font-size:14px;font-weight:700}
+.quick-card.active-card{background:#282828}
+
+/* Section */
+.section{padding:24px 24px 8px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:22px;font-weight:800}
+.section-more{font-size:12px;font-weight:700;color:var(--sub);cursor:pointer;transition:color .15s;text-transform:uppercase;letter-spacing:.1em}
+.section-more:hover{color:var(--text);text-decoration:underline}
+
+/* Cards grid */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.card{background:var(--card);border-radius:8px;padding:16px;cursor:pointer;transition:background .3s;position:relative}
+.card:hover{background:var(--card-hover)}
+.card-img-wrap{position:relative;margin-bottom:14px}
+.card-img{width:100%;aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.card-img.round{border-radius:50%}
+.play-btn-card{position:absolute;bottom:8px;right:8px;width:44px;height:44px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px rgba(0,0,0,.3);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.card:hover .play-btn-card{opacity:1;transform:translateY(0)}
+.play-btn-card:hover{background:var(--green-hover);transform:scale(1.05) !important}
+.play-btn-card svg{width:20px;height:20px;fill:#000;margin-left:2px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sub{font-size:13px;color:var(--sub);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ══════════════════ NOW PLAYING BAR ══════════════════ */
+#player{grid-row:2;grid-column:1/-1;background:#181818;border-top:1px solid #282828;display:flex;align-items:center;padding:0 16px;gap:8px;z-index:50}
+
+/* Left: track info */
+.track-info{display:flex;align-items:center;gap:12px;min-width:200px;flex:0 0 30%}
+.track-thumb{width:56px;height:56px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#333}
+.track-details{overflow:hidden}
+.track-name{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.track-name:hover{text-decoration:underline}
+.track-artist{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;margin-top:2px}
+.track-artist:hover{text-decoration:underline;color:var(--text)}
+.track-like{background:none;border:none;cursor:pointer;color:var(--muted);padding:4px;display:flex;transition:color .15s}
+.track-like:hover{color:var(--text)}
+.track-like.liked{color:var(--green)}
+.track-like svg{width:16px;height:16px;fill:currentColor}
+
+/* Center: controls */
+.player-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:640px;margin:0 auto}
+.controls{display:flex;align-items:center;gap:16px}
+.ctrl-btn{background:none;border:none;cursor:pointer;color:var(--sub);padding:4px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:color .15s,transform .1s}
+.ctrl-btn:hover{color:var(--text)}
+.ctrl-btn:active{transform:scale(.95)}
+.ctrl-btn svg{width:18px;height:18px;fill:currentColor}
+.ctrl-btn.active{color:var(--green)}
+.play-pause{width:36px;height:36px;border-radius:50%;background:var(--text);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s,background .15s;flex-shrink:0}
+.play-pause:hover{transform:scale(1.06);background:#fff}
+.play-pause:active{transform:scale(.96)}
+.play-pause svg{width:16px;height:16px;fill:#000;margin-left:1px}
+.play-pause.playing svg{margin-left:0}
+
+/* Progress bar */
+.progress-row{display:flex;align-items:center;gap:8px;width:100%}
+.time-label{font-size:11px;color:var(--sub);min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+.progress-track{flex:1;height:4px;background:#535353;border-radius:2px;cursor:pointer;position:relative;transition:height .1s}
+.progress-track:hover{height:6px}
+.progress-fill{height:100%;background:var(--text);border-radius:2px;transition:width .1s linear;pointer-events:none}
+.progress-track:hover .progress-fill{background:var(--green)}
+.progress-dot{position:absolute;top:50%;right:0;transform:translate(50%,-50%);width:12px;height:12px;border-radius:50%;background:var(--text);opacity:0;transition:opacity .1s}
+.progress-track:hover .progress-dot{opacity:1}
+
+/* Right: volume + extra */
+.player-right{display:flex;align-items:center;gap:6px;min-width:180px;justify-content:flex-end;flex:0 0 30%}
+.vol-track{width:80px;height:4px;background:#535353;border-radius:2px;cursor:pointer;position:relative}
+.vol-track:hover{height:6px}
+.vol-fill{height:100%;background:var(--text);border-radius:2px;pointer-events:none}
+.vol-track:hover .vol-fill{background:var(--green)}
+
+/* ══════════════════ ANIMATIONS ══════════════════ */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.eq-icon{display:flex;align-items:flex-end;gap:2px;height:14px}
+.eq-bar{width:3px;background:var(--green);border-radius:1px;animation:eq 1s infinite ease-in-out}
+.eq-bar:nth-child(1){animation-delay:0s}
+.eq-bar:nth-child(2){animation-delay:.2s}
+.eq-bar:nth-child(3){animation-delay:.4s}
+.playing-glow{animation:pulse 2s infinite ease-in-out}
+
+/* Volume icon */
+.vol-ico svg{width:16px;height:16px;fill:currentColor}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<div id="sidebar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+    <span>Spotify</span>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-btn active" onclick="showHome()">
+      <svg viewBox="0 0 24 24"><path d="M13.5 1.515a3 3 0 0 0-3 0L3 5.845a2 2 0 0 0-1 1.732V21a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6h4v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7.577a2 2 0 0 0-1-1.732l-7.5-4.33z"/></svg>
+      Home
+    </div>
+    <div class="nav-btn" onclick="showSearch()">
+      <svg viewBox="0 0 24 24"><path d="M10.533 1.279c-5.18 0-9.407 4.927-9.407 11.01 0 6.1 4.226 11.011 9.407 11.011 2.234 0 4.29-.823 5.933-2.199l3.955 4.932c.316.396.925.316 1.133-.12l.166-.394a.97.97 0 0 0-.228-1.076l-3.86-4.806C18.733 18.64 20 15.91 20 12.289c0-6.083-4.226-11.01-9.467-11.01zm0 1.714c4.227 0 7.68 4.16 7.68 9.296 0 5.137-3.453 9.297-7.68 9.297-4.22 0-7.667-4.16-7.667-9.297 0-5.136 3.447-9.296 7.667-9.296z"/></svg>
+      Search
+    </div>
+  </div>
+
+  <div class="library-header">
+    <span>Your Library</span>
+    <button class="lib-btn"><svg viewBox="0 0 24 24"><path d="M11 3H13V21H11V3M3 11H21V13H3V11Z"/></svg></button>
+  </div>
+
+  <div class="playlist-list" id="playlist-list"></div>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div id="content">
+  <div id="topbar">
+    <div class="nav-arrows">
+      <button class="nav-arrow"><svg viewBox="0 0 24 24"><path d="M15.957 2.793a1 1 0 0 1 0 1.414L8.164 12l7.793 7.793a1 1 0 1 1-1.414 1.414L5.336 12l9.207-9.207a1 1 0 0 1 1.414 0z"/></svg></button>
+      <button class="nav-arrow"><svg viewBox="0 0 24 24"><path d="M8.043 2.793a1 1 0 0 0 0 1.414L15.836 12l-7.793 7.793a1 1 0 1 0 1.414 1.414L18.664 12 9.457 2.793a1 1 0 0 0-1.414 0z"/></svg></button>
+    </div>
+    <div class="user-pill">
+      <div class="user-av" id="user-av">A</div>
+      <span id="user-name">Astha</span>
+    </div>
+  </div>
+
+  <div id="main-view"></div>
+</div>
+
+<!-- ══ PLAYER BAR ══ -->
+<div id="player">
+  <!-- Track info -->
+  <div class="track-info">
+    <div class="track-thumb" id="track-thumb">🎵</div>
+    <div class="track-details">
+      <div class="track-name" id="track-name">Select a song</div>
+      <div class="track-artist" id="track-artist">–</div>
+    </div>
+    <button class="track-like" id="like-btn" onclick="toggleLike()">
+      <svg viewBox="0 0 24 24"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+    </button>
+  </div>
+
+  <!-- Controls -->
+  <div class="player-center">
+    <div class="controls">
+      <button class="ctrl-btn" id="shuffle-btn" onclick="toggleShuffle()" title="Shuffle">
+        <svg viewBox="0 0 24 24"><path d="M16.462 14.4l1.508 1.504-1.17 1.174L20.4 21.276l4.2-4.198-1.174-1.174-1.2 1.2-1.502-1.504A6.944 6.944 0 0 0 22 12.5c0-1.312-.359-2.54-.985-3.593L19.6 10.32A5.027 5.027 0 0 1 20 12.5a4.976 4.976 0 0 1-1.358 3.407l-2.18-2.173v.666zM3.6 2.724l1.174 1.174L3.574 5.1l1.506 1.506A6.938 6.938 0 0 0 2 11.5c0 3.866 3.134 7 7 7h1v-1.994H9a5.006 5.006 0 0 1-5-5c0-1.274.48-2.434 1.268-3.316L7.4 10.32V9.654L9.574 7.48 8.4 6.306 20.4 18.306l-1.174 1.174-1.17-1.174 1.508-1.508zM16 2.5h-1v1.994h1a5.006 5.006 0 0 1 5 5v.006h2V9.5c0-3.866-3.134-7-7-7z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="prev-btn" onclick="prevTrack()" title="Previous">
+        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <button class="play-pause" id="play-btn" onclick="togglePlay()" title="Play">
+        <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="next-btn" onclick="nextTrack()" title="Next">
+        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="repeat-btn" onclick="toggleRepeat()" title="Repeat">
+        <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+      </button>
+    </div>
+    <div class="progress-row">
+      <span class="time-label" id="cur-time">0:00</span>
+      <div class="progress-track" id="progress-track" onclick="seekTo(event)">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        <div class="progress-dot" id="progress-dot" style="left:0%"></div>
+      </div>
+      <span class="time-label" id="dur-time">0:00</span>
+    </div>
+  </div>
+
+  <!-- Right controls -->
+  <div class="player-right">
+    <button class="ctrl-btn" title="Queue"><svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg></button>
+    <button class="ctrl-btn vol-ico" id="vol-btn" onclick="toggleMute()" title="Volume">
+      <svg viewBox="0 0 24 24" id="vol-icon"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+    </button>
+    <div class="vol-track" id="vol-track" onclick="setVolume(event)">
+      <div class="vol-fill" id="vol-fill" style="width:70%"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const PLAYLISTS = [
+  {id:1, name:'Liked Songs', emoji:'💚', color:'#4a4a8a', tracks:[0,1,2,3,4,5,6,7]},
+  {id:2, name:'Chill Vibes', emoji:'🌊', color:'#1a6b8a', tracks:[1,3,5,7,9]},
+  {id:3, name:'Workout Mix', emoji:'🔥', color:'#8a2a1a', tracks:[0,2,4,6,8]},
+  {id:4, name:'Late Night', emoji:'🌙', color:'#2a1a6b', tracks:[3,5,7,9,10]},
+  {id:5, name:'Bollywood Hits', emoji:'🎬', color:'#8a6a1a', tracks:[11,12,13,14,15]},
+  {id:6, name:'Party Anthems', emoji:'🎉', color:'#6b1a8a', tracks:[0,2,4,6,8,10]},
+];
+
+const TRACKS = [
+  {id:0, name:'Blinding Lights', artist:'The Weeknd', album:'After Hours', emoji:'🌃', color:'#3a1a2e', dur:200},
+  {id:1, name:'Levitating', artist:'Dua Lipa', album:'Future Nostalgia', emoji:'✨', color:'#1a1a5e', dur:203},
+  {id:2, name:'Stay', artist:'The Kid LAROI, Justin Bieber', album:'F*CK LOVE 3', emoji:'💔', color:'#2a0a0a', dur:138},
+  {id:3, name:'Peaches', artist:'Justin Bieber ft. Daniel Caesar', album:'Justice', emoji:'🍑', color:'#3a2a0a', dur:198},
+  {id:4, name:'Bad Guy', artist:'Billie Eilish', album:'WHEN WE ALL FALL ASLEEP', emoji:'🖤', color:'#0a1a0a', dur:194},
+  {id:5, name:'Watermelon Sugar', artist:'Harry Styles', album:'Fine Line', emoji:'🍉', color:'#3a0a1a', dur:174},
+  {id:6, name:'Save Your Tears', artist:'The Weeknd', album:'After Hours', emoji:'😢', color:'#1a2a3a', dur:215},
+  {id:7, name:'Dynamite', artist:'BTS', album:'BE', emoji:'💥', color:'#3a2a0a', dur:199},
+  {id:8, name:'Good 4 U', artist:'Olivia Rodrigo', album:'SOUR', emoji:'💢', color:'#1a0a2a', dur:178},
+  {id:9, name:'Butter', artist:'BTS', album:'Butter', emoji:'🧈', color:'#3a3a0a', dur:164},
+  {id:10, name:'Montero', artist:'Lil Nas X', album:'MONTERO', emoji:'🐍', color:'#1a3a1a', dur:137},
+  {id:11, name:'Kesariya', artist:'Arijit Singh', album:'Brahmastra', emoji:'🌸', color:'#3a1a0a', dur:274},
+  {id:12, name:'Raataan Lambiyan', artist:'Jubin Nautiyal', album:'Shershaah', emoji:'🌙', color:'#0a1a3a', dur:231},
+  {id:13, name:'Tera Yaar Hoon Main', artist:'Arijit Singh', album:'Sonu Ke Titu Ki Sweety', emoji:'🤝', color:'#2a1a0a', dur:226},
+  {id:14, name:'Tum Hi Ho', artist:'Arijit Singh', album:'Aashiqui 2', emoji:'❤️', color:'#3a0a0a', dur:261},
+  {id:15, name:'Chaiyya Chaiyya', artist:'Sukhwinder Singh', album:'Dil Se', emoji:'🚂', color:'#1a3a2a', dur:306},
+];
+
+const FEATURED = [
+  {name:'Liked Songs', emoji:'💚', color:'linear-gradient(135deg,#4a4a8a,#1db954)', pid:1},
+  {name:'Chill Vibes', emoji:'🌊', color:'linear-gradient(135deg,#1a6b8a,#1db954)', pid:2},
+  {name:'Workout Mix', emoji:'🔥', color:'linear-gradient(135deg,#8a2a1a,#f59042)', pid:3},
+  {name:'Late Night', emoji:'🌙', color:'linear-gradient(135deg,#2a1a6b,#8a2aaa)', pid:4},
+  {name:'Bollywood Hits', emoji:'🎬', color:'linear-gradient(135deg,#8a6a1a,#f5a020)', pid:5},
+  {name:'Party Anthems', emoji:'🎉', color:'linear-gradient(135deg,#6b1a8a,#e91e8c)', pid:6},
+];
+
+const ARTISTS = [
+  {name:'The Weeknd', emoji:'🕶️', color:'#2a0a1a'},
+  {name:'Dua Lipa', emoji:'💃', color:'#1a0a3a'},
+  {name:'BTS', emoji:'💜', color:'#1a1a3a'},
+  {name:'Arijit Singh', emoji:'🎤', color:'#3a1a0a'},
+  {name:'Billie Eilish', emoji:'🖤', color:'#0a1a0a'},
+  {name:'Taylor Swift', emoji:'🎸', color:'#3a2a0a'},
+];
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let currentTrackId = null;
+let currentPlaylistTracks = TRACKS.map(t=>t.id);
+let isPlaying = false;
+let isShuffle = false;
+let repeatMode = 0; // 0=off,1=all,2=one
+let isMuted = false;
+let volume = 0.7;
+let currentTime = 0;
+let duration = 0;
+let progressInterval = null;
+let likedTracks = new Set([0,3,7,11,14]);
+let activePlaylistId = null;
+
+// ══════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════
+function renderSidebar(){
+  const el = document.getElementById('playlist-list');
+  el.innerHTML = PLAYLISTS.map(pl=>`
+    <div class="playlist-item${activePlaylistId===pl.id?' active':''}" onclick="openPlaylist(${pl.id})">
+      <div class="pl-thumb" style="background:${pl.color}">${pl.emoji}</div>
+      <div class="pl-info">
+        <div class="pl-name">${pl.name}</div>
+        <div class="pl-meta">Playlist · ${pl.tracks.length} songs</div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  HOME VIEW
+// ══════════════════════════════════════════
+function showHome(){
+  activePlaylistId = null;
+  renderSidebar();
+  const h = new Date().getHours();
+  const greeting = h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  document.getElementById('main-view').innerHTML = `
+    <div class="hero">
+      <div class="greeting">${greeting}</div>
+      <div class="quick-grid">
+        ${FEATURED.map(f=>`
+          <div class="quick-card" onclick="openPlaylist(${f.pid})" style="cursor:pointer">
+            <div class="qc-img" style="background:${f.color};width:64px;height:64px;flex-shrink:0">${f.emoji}</div>
+            <div class="qc-name">${f.name}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Featured Playlists</div>
+        <div class="section-more">See all</div>
+      </div>
+      <div class="cards-grid">
+        ${PLAYLISTS.map(pl=>`
+          <div class="card" onclick="openPlaylist(${pl.id})">
+            <div class="card-img-wrap">
+              <div class="card-img" style="background:${pl.color};font-size:52px">${pl.emoji}</div>
+              <button class="play-btn-card" onclick="event.stopPropagation();playPlaylist(${pl.id})">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            </div>
+            <div class="card-title">${pl.name}</div>
+            <div class="card-sub">${pl.tracks.length} songs</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Popular Artists</div>
+        <div class="section-more">See all</div>
+      </div>
+      <div class="cards-grid">
+        ${ARTISTS.map(a=>`
+          <div class="card">
+            <div class="card-img-wrap">
+              <div class="card-img round" style="background:${a.color};font-size:52px">${a.emoji}</div>
+              <button class="play-btn-card" onclick="event.stopPropagation()">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            </div>
+            <div class="card-title">${a.name}</div>
+            <div class="card-sub">Artist</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="section" style="padding-bottom:24px">
+      <div class="section-header">
+        <div class="section-title">Recently Played</div>
+        <div class="section-more">See all</div>
+      </div>
+      <div class="cards-grid">
+        ${TRACKS.slice(0,6).map(t=>`
+          <div class="card" onclick="playTrack(${t.id},null)">
+            <div class="card-img-wrap">
+              <div class="card-img" style="background:${t.color};font-size:52px">${t.emoji}</div>
+              <button class="play-btn-card" onclick="event.stopPropagation();playTrack(${t.id},null)">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            </div>
+            <div class="card-title">${t.name}</div>
+            <div class="card-sub">${t.artist}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function showSearch(){
+  document.getElementById('main-view').innerHTML = `
+    <div style="padding:24px">
+      <div style="font-size:28px;font-weight:800;margin-bottom:20px">Search</div>
+      <input id="search-input" type="text" placeholder="What do you want to listen to?" oninput="doSearch(this.value)"
+        style="width:100%;max-width:480px;padding:12px 16px;border-radius:24px;border:none;background:#fff;color:#000;font-size:15px;outline:none;margin-bottom:28px"/>
+      <div id="search-results">
+        <div style="font-size:20px;font-weight:800;margin-bottom:16px">Browse All</div>
+        <div class="cards-grid">
+          ${PLAYLISTS.map(pl=>`
+            <div class="card" onclick="openPlaylist(${pl.id})" style="background:${pl.color}">
+              <div style="font-size:40px;margin-bottom:10px">${pl.emoji}</div>
+              <div class="card-title" style="font-size:16px">${pl.name}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function doSearch(q){
+  const res = document.getElementById('search-results');
+  if(!q.trim()){res.innerHTML=`<div style="font-size:20px;font-weight:800;margin-bottom:16px">Browse All</div><div class="cards-grid">${PLAYLISTS.map(pl=>`<div class="card" onclick="openPlaylist(${pl.id})" style="background:${pl.color}"><div style="font-size:40px;margin-bottom:10px">${pl.emoji}</div><div class="card-title" style="font-size:16px">${pl.name}</div></div>`).join('')}</div>`;return;}
+  const ql=q.toLowerCase();
+  const found=TRACKS.filter(t=>t.name.toLowerCase().includes(ql)||t.artist.toLowerCase().includes(ql));
+  res.innerHTML=`<div style="font-size:16px;font-weight:700;margin-bottom:14px;color:var(--sub)">Songs</div>`+
+    (found.length?found.map(t=>trackRow(t,null)).join(''):`<div style="color:var(--sub);padding:20px 0">No results for "${q}"</div>`);
+}
+
+// ══════════════════════════════════════════
+//  PLAYLIST VIEW
+// ══════════════════════════════════════════
+function openPlaylist(pid){
+  activePlaylistId = pid;
+  renderSidebar();
+  const pl = PLAYLISTS.find(p=>p.id===pid);
+  const tracks = pl.tracks.map(id=>TRACKS.find(t=>t.id===id)).filter(Boolean);
+  const totalDur = tracks.reduce((s,t)=>s+t.dur,0);
+  document.getElementById('main-view').innerHTML = `
+    <div style="background:linear-gradient(180deg,${pl.color}cc 0%,var(--dark) 60%);padding:32px 24px 0">
+      <div style="display:flex;align-items:flex-end;gap:24px;margin-bottom:24px">
+        <div style="width:200px;height:200px;border-radius:8px;background:${pl.color};display:flex;align-items:center;justify-content:center;font-size:80px;box-shadow:0 8px 32px rgba(0,0,0,.5);flex-shrink:0">${pl.emoji}</div>
+        <div>
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;margin-bottom:8px;color:var(--sub)">Playlist</div>
+          <div style="font-size:42px;font-weight:900;letter-spacing:-1px;margin-bottom:12px">${pl.name}</div>
+          <div style="font-size:14px;color:var(--sub)">${tracks.length} songs · ${fmtDur(totalDur)}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;padding:16px 0">
+        <button onclick="playPlaylist(${pid})" style="width:56px;height:56px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s,background .15s" onmouseover="this.style.background='var(--green-hover)'" onmouseout="this.style.background='var(--green)'" onmousedown="this.style.transform='scale(.95)'" onmouseup="this.style.transform='scale(1)'">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14l11-7z" fill="#000"/></svg>
+        </button>
+        <button onclick="toggleShufflePlay(${pid})" style="background:none;border:none;cursor:pointer;color:var(--sub);padding:8px" title="Shuffle">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div style="padding:0 24px 24px">
+      <div style="display:grid;grid-template-columns:32px 1fr 1fr 80px;gap:8px;padding:8px 0 4px;border-bottom:1px solid #282828;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.1em">
+        <div style="text-align:center">#</div><div>Title</div><div>Album</div><div style="text-align:right">⏱</div>
+      </div>
+      ${tracks.map((t,i)=>trackRow(t,pid,i+1)).join('')}
+    </div>`;
+}
+
+function trackRow(t, pid, num=null){
+  const isNowPlaying = currentTrackId===t.id;
+  return `<div class="track-row" onclick="playTrack(${t.id},${pid})"
+    style="display:grid;grid-template-columns:32px 1fr 1fr 80px;gap:8px;padding:8px 4px;border-radius:6px;cursor:pointer;align-items:center;transition:background .15s"
+    onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='transparent'">
+    <div style="text-align:center;font-size:14px;color:${isNowPlaying?'var(--green)':'var(--sub)'};font-weight:${isNowPlaying?700:400}">
+      ${isNowPlaying?`<div class="eq-icon" style="justify-content:center"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>`:num||t.emoji}
+    </div>
+    <div style="overflow:hidden">
+      <div style="font-size:14px;font-weight:500;color:${isNowPlaying?'var(--green)':'var(--text)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.name}</div>
+      <div style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.artist}</div>
+    </div>
+    <div style="font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.album}</div>
+    <div style="text-align:right;font-size:13px;color:var(--sub)">${fmtTime(t.dur)}</div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  PLAYBACK
+// ══════════════════════════════════════════
+function playTrack(id, pid){
+  currentTrackId = id;
+  if(pid){
+    const pl = PLAYLISTS.find(p=>p.id===pid);
+    currentPlaylistTracks = pl ? pl.tracks : TRACKS.map(t=>t.id);
+  }
+  const t = TRACKS.find(t=>t.id===id);
+  if(!t) return;
+
+  // Update player UI
+  document.getElementById('track-thumb').textContent = t.emoji;
+  document.getElementById('track-thumb').style.background = t.color;
+  document.getElementById('track-name').textContent = t.name;
+  document.getElementById('track-artist').textContent = t.artist;
+  document.getElementById('dur-time').textContent = fmtTime(t.dur);
+  document.getElementById('like-btn').className = 'track-like' + (likedTracks.has(id)?' liked':'');
+  duration = t.dur;
+  currentTime = 0;
+  updateProgress();
+  startPlaying();
+
+  // Refresh view if playlist open
+  if(activePlaylistId) openPlaylist(activePlaylistId);
+}
+
+function playPlaylist(pid){
+  const pl = PLAYLISTS.find(p=>p.id===pid);
+  if(!pl||!pl.tracks.length) return;
+  currentPlaylistTracks = pl.tracks;
+  playTrack(pl.tracks[0], pid);
+}
+
+function toggleShufflePlay(pid){
+  isShuffle = true;
+  document.getElementById('shuffle-btn').classList.add('active');
+  const pl = PLAYLISTS.find(p=>p.id===pid);
+  if(!pl||!pl.tracks.length) return;
+  const rid = pl.tracks[Math.floor(Math.random()*pl.tracks.length)];
+  currentPlaylistTracks = pl.tracks;
+  playTrack(rid, pid);
+}
+
+function startPlaying(){
+  isPlaying = true;
+  updatePlayBtn();
+  clearInterval(progressInterval);
+  progressInterval = setInterval(()=>{
+    if(isPlaying){
+      currentTime += 0.5;
+      if(currentTime >= duration){
+        if(repeatMode===2){currentTime=0;}
+        else{nextTrack();return;}
+      }
+      updateProgress();
+    }
+  },500);
+}
+
+function togglePlay(){
+  if(currentTrackId===null){
+    playTrack(TRACKS[0].id, null);
+    return;
+  }
+  isPlaying = !isPlaying;
+  updatePlayBtn();
+  if(isPlaying) startPlaying();
+  else clearInterval(progressInterval);
+}
+
+function updatePlayBtn(){
+  const btn = document.getElementById('play-btn');
+  const icon = document.getElementById('play-icon');
+  if(isPlaying){
+    btn.classList.add('playing');
+    icon.innerHTML='<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+  } else {
+    btn.classList.remove('playing');
+    icon.innerHTML='<path d="M8 5v14l11-7z"/>';
+  }
+}
+
+function nextTrack(){
+  if(!currentPlaylistTracks.length) return;
+  let idx = currentPlaylistTracks.indexOf(currentTrackId);
+  if(isShuffle) idx = Math.floor(Math.random()*currentPlaylistTracks.length);
+  else idx = (idx+1) % currentPlaylistTracks.length;
+  playTrack(currentPlaylistTracks[idx], activePlaylistId);
+}
+
+function prevTrack(){
+  if(currentTime>3){currentTime=0;updateProgress();return;}
+  if(!currentPlaylistTracks.length) return;
+  let idx = currentPlaylistTracks.indexOf(currentTrackId);
+  idx = (idx-1+currentPlaylistTracks.length) % currentPlaylistTracks.length;
+  playTrack(currentPlaylistTracks[idx], activePlaylistId);
+}
+
+function toggleShuffle(){
+  isShuffle = !isShuffle;
+  document.getElementById('shuffle-btn').classList.toggle('active', isShuffle);
+}
+
+function toggleRepeat(){
+  repeatMode = (repeatMode+1)%3;
+  const btn = document.getElementById('repeat-btn');
+  btn.classList.toggle('active', repeatMode>0);
+  if(repeatMode===2) btn.title='Repeat One';
+  else if(repeatMode===1) btn.title='Repeat All';
+  else btn.title='Repeat Off';
+}
+
+function updateProgress(){
+  const pct = duration>0?(currentTime/duration)*100:0;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-dot').style.left = pct+'%';
+  document.getElementById('cur-time').textContent = fmtTime(currentTime);
+}
+
+function seekTo(e){
+  const track = document.getElementById('progress-track');
+  const rect = track.getBoundingClientRect();
+  const pct = Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  currentTime = pct * duration;
+  updateProgress();
+}
+
+function toggleLike(){
+  if(currentTrackId===null) return;
+  if(likedTracks.has(currentTrackId)) likedTracks.delete(currentTrackId);
+  else likedTracks.add(currentTrackId);
+  document.getElementById('like-btn').className='track-like'+(likedTracks.has(currentTrackId)?' liked':'');
+}
+
+function toggleMute(){
+  isMuted = !isMuted;
+  document.getElementById('vol-fill').style.width = isMuted?'0%':(volume*100)+'%';
+  const icon = document.getElementById('vol-icon');
+  icon.innerHTML = isMuted
+    ?'<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
+    :'<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+}
+
+function setVolume(e){
+  const track = document.getElementById('vol-track');
+  const rect = track.getBoundingClientRect();
+  volume = Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  isMuted = false;
+  document.getElementById('vol-fill').style.width=(volume*100)+'%';
+}
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function fmtTime(s){
+  s=Math.floor(s);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+function fmtDur(s){
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);
+  return h>0?`${h} hr ${m} min`:`${m} min`;
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderSidebar();
+showHome();
+</script>
+</body>
+</html>
